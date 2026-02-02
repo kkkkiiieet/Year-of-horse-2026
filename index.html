@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lời chúc tết 2026 gửi đến các thầy cô giáo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Arial', sans-serif; }
+
+        /* Nền luôn nằm dưới cùng */
+        .background-container {
+            background-image: url('bg.jpg'); 
+            background-size: cover; background-position: center;
+            height: 100vh; width: 100%;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Canvas trong suốt nằm trên nền nhưng dưới nút */
+        #fireworksCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 2; /* Nằm trên ảnh nền */
+        }
+
+        #login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .login-box { background: #b31217; padding: 40px; border-radius: 20px; border: 3px solid #ffcc00; text-align: center; color: #ffcc00; width: 350px; }
+        .login-box input { width: 90%; padding: 12px; margin: 20px 0; border-radius: 8px; font-size: 18px; }
+        .login-box button { background: #ffcc00; color: #b31217; border: none; padding: 12px 30px; font-weight: bold; cursor: pointer; border-radius: 8px; }
+
+        #main-content { display: none; }
+        .main-title { margin-top: 50px; color: #ffcc00; font-family: 'Dancing Script', cursive; font-size: 3.5em; text-align: center; text-shadow: 3px 3px 10px #000; z-index: 5; position: relative; }
+        .button-group { margin-bottom: 120px; z-index: 10; position: relative; }
+        .image-button { background: none; border: none; cursor: pointer; }
+        .image-button img { width: 180px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5)); }
+
+        #scroll-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .scroll-content { position: relative; width: 500px; max-width: 90%; }
+        .scroll-image { width: 100%; mix-blend-mode: screen; }
+        .scroll-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70%; text-align: center; font-family: 'Dancing Script', cursive; color: #ffcc00; font-size: 30px; text-shadow: 2px 2px #8b0000; }
+
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-10px); } 100% { transform: translateX(0); } }
+        .shake { animation: shake 0.15s 3; }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-box">
+            <h2>Phiền thầy/cô nhập tên vào khung bên dưới ạ!</h2>
+            <input type="text" id="userName" placeholder="(VD: cô A, thầy B...)" />
+            <button onclick="login()">NHẬN LỜI CHÚC</button>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <div class="background-container">
+            <canvas id="fireworksCanvas"></canvas>
+            <h1 class="main-title" id="welcome-title"></h1>
+            <div class="button-group">
+                <button class="image-button" id="lucky-packet" onclick="showWish(event)">
+                    <img src="" id="packet-img">
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scroll-overlay" onclick="this.style.display='none'">
+        <div class="scroll-content">
+            <img src="OIP.webp" class="scroll-image">
+            <div class="scroll-text" id="wish-text"></div>
+        </div>
+    </div>
+
+    <script>
+        const validUsers = [
+           { name: "cô Hạnh", gender: "female", wish: "Năm mới toàn thể học sinh 11A10 chúc cô có số dư tài khoản luôn dương, vận may tính theo cấp số nhân và chăm sóc cả lớp tốt hơn bản thân !!" },//toán
+           { name: "thầy Nguyễn ", gender: "male", wish: "Năm mới tập thể 11A10 chúc thầy sức khỏe bền bỉ như liên kết ba của nitrogen, visual đỉnh cao như kim cương và mua được nhiều Au" },//hóa
+           { name: "cô Nhãn", gender:"female", wish: "Bước sang năm 2026 lớp chúng em xin chúc cô vẫn giữ được một hệ neuron luôn nhạy bén và luôn tích cực ươm mầm xanh cho chúng em"},//sinh
+           { name: "thầy Trung", gender:"male", wish: "In 2026, we wish you a year full of joy, success, happiness with the passion never to be forgotten!" },//anh 1
+           { name: "cô Hà", gender:"female", wish: "This Lunar new year, we wish you happiness, health, and prosperity in the year of the Horse. Although we haven't met you in person yet, we always waiting for your interesting lessons!"},//anh 2
+           { name: "cô Hồng Anh", gender:"female", wish: "Năm mới 11A10 chúc cô luôn giữ được sự nhiệt huyết, yêu nghề và gắn bó với sự nghiệp tới những hơi thở cuối như cách nhà văn Thanh Hải gửi lại một dấu ấn cuối của sự ngiệp qua bài thơ Mùa xuân nho nhỏ" },//văn 
+           { name: "cô Ánh Hồng", gender:"female", wish: "Bước sang năm 2026 lớp chúng em xin chúc cô ngày càng khỏe mạnh, hạnh phúc và thành công hơn trong sự nghiệp như cách bitcoin tăng trưởng!" },//kt&pl
+           { name: "thầy An", gender:"male", wish: "Năm mới 11A10 chúc thầy luôn giữ được tinh thần trẻ trung, vui vẻ và luôn có những ngày làm việc hiệu quả!" },//td&qp
+           { name: "cô Xuân", gender:"female", wish: "Năm mới 11A10 chúc cô mãi giữ được sự trẻ trung của hiện tại, phong thái của một tương lai tươi mới để dạy chúng em những bài học hay về quá khứ của loài người" },//sử
+           { name: "cô Quyên", gender:"female", wish: "Năm mới tập thể lớp em chúc cô luôn giữ được sự sắc sảo như cách cô phân tích cơ sở dữ liệu access!" },//tin
+        ];
+
+        let currentUser = null;
+        const fireworkSound = new Audio('phao-hoa.mp3'); // CHÚ Ý ĐỔI TÊN FILE MP3 TRÊN MÁY BẠN THÀNH 'phao-hoa.mp3'
+
+        function login() {
+            const name = document.getElementById('userName').value.trim();
+            currentUser = validUsers.find(u => u.name.toLowerCase() === name.toLowerCase());
+            
+            if (!currentUser) { alert("Tên không hợp lệ!"); return; }
+
+            // Bắt đầu phát âm thanh ngay sau khi tương tác (để trình duyệt cho phép)
+            fireworkSound.play().then(() => {
+                fireworkSound.pause(); // Chỉ kích hoạt quyền phát nhạc, chưa nổ thực sự
+            }).catch(() => {});
+
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            
+            document.getElementById('packet-img').src = (currentUser.gender === 'male') ? 'Untitled_design-removebg-preview.png' : 'Untitled_design__1_-removebg-preview.png';
+            document.getElementById('welcome-title').innerHTML = `Lời chúc nhỏ gửi tới ${currentUser.name}!`;
+            
+            initFireworks();
+        }
+
+        function initFireworks() {
+            const canvas = document.getElementById('fireworksCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            let particles = [];
+
+            function animate() {
+                // THAY ĐỔI QUAN TRỌNG: Dùng clearRect thay vì fillRect đen để không mất nền
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (Math.random() < 0.05) {
+                    const x = Math.random() * canvas.width;
+                    const y = Math.random() * (canvas.height / 2);
+                    const color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                    
+                    // Phát âm thanh file của bạn
+                    const s = fireworkSound.cloneNode();
+                    s.volume = 0.5;
+                    s.play();
+
+                    for (let i = 0; i < 50; i++) {
+                        particles.push({
+                            x, y, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10,
+                            alpha: 1, color
+                        });
+                    }
+                }
+
+                particles.forEach((p, i) => {
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.alpha -= 0.015;
+                    ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill();
+                    if (p.alpha <= 0) particles.splice(i, 1);
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function showWish(e) {
+            e.stopPropagation();
+            document.getElementById('lucky-packet').classList.add('shake');
+            setTimeout(() => {
+                document.getElementById('lucky-packet').classList.remove('shake');
+                document.getElementById('wish-text').innerHTML = currentUser.wish;
+                document.getElementById('scroll-overlay').style.display = 'flex';
+            }, 500);
+        }
+    </script>
+</body>
+</html>
